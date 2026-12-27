@@ -1,33 +1,19 @@
-# Labo Nessus et Metasploitable 2
+# Labo Nessus + Metasploitable 2
 
-*A small lab: a Nessus scan of a Metasploitable 2 machine on an isolated VirtualBox network.*
+Petit labo que j'ai monté cet automne pendant mon DEC en informatique. Le but : scanner avec Nessus une machine pleine de failles, sans l'exposer à Internet.
 
-Petit laboratoire réalisé à l'automne 2026, pendant mon DEC en techniques de l'informatique. Deux machines virtuelles Linux dans VirtualBox : une avec Nessus, l'autre volontairement vulnérable.
+J'ai deux VM Linux dans VirtualBox : une Ubuntu 24.04 avec Nessus Essentials, et Metasploitable 2 comme cible.
 
-## Architecture
+## Le réseau
 
-```mermaid
-flowchart LR
-    U["Ubuntu 24.04<br/>Nessus Essentials"] <-->|"réseau privé hôte"| M["Metasploitable 2<br/>cible vulnérable"]
-    U -.->|"NAT, pour les mises à jour"| I(("Internet"))
-```
+J'ai mis Ubuntu en NAT le temps d'installer Nessus et de télécharger ses plugins. Ensuite, j'ai placé les deux VM sur un réseau privé hôte (host-only) : elles se voient entre elles, mais la cible n'a pas accès à Internet. Un `ifconfig` pour trouver son adresse, un `ping` pour vérifier, puis j'ai lancé un Basic Network Scan.
 
-## Étapes
+## Ce qui m'a bloqué
 
-1. Passer la VM Ubuntu en NAT pour installer Nessus et télécharger ses plugins.
-2. Mettre les deux VM sur le même réseau privé hôte, pour isoler la cible.
-3. Relever l'adresse de la cible avec `ifconfig` et tester la communication avec `ping`.
-4. Lancer un *Basic Network Scan* depuis l'interface de Nessus.
+Metasploitable plantait au démarrage (kernel panic). La VM avait deux processeurs, et dans ce cas VirtualBox active l'I/O APIC, que son vieux noyau ne supporte pas. Avec un seul processeur et l'I/O APIC désactivé, elle démarre normalement.
 
-## Problèmes réglés
+Nessus n'arrivait pas non plus à télécharger ses plugins. C'était juste la VM Ubuntu qui n'avait pas Internet. Une fois en NAT, c'est passé.
 
-| Problème | Cause | Solution |
-|---|---|---|
-| Metasploitable 2 plante au démarrage (*kernel panic*) | Son vieux noyau gère mal l'I/O APIC, que VirtualBox active dès qu'il y a deux processeurs | Un seul processeur, I/O APIC désactivé |
-| Les plugins de Nessus ne se téléchargent pas | La VM Ubuntu n'a pas accès à Internet | Carte réseau en NAT, puis nouvelle mise à jour |
+Je me suis aidé d'une IA pour régler le plantage et faire une partie de l'installation.
 
-Un assistant IA (Claude) m'a aidé pour le diagnostic, une partie de l'installation et la rédaction de cette page.
-
-## Précaution
-
-Metasploitable 2 est vulnérable par conception : elle reste sur un réseau isolé. On ne scanne que ses propres machines, ou celles qu'on a l'autorisation de tester.
+Si vous refaites ce labo, gardez Metasploitable sur un réseau isolé et scannez seulement vos propres machines.
